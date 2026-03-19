@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2d1b69">
+<title>Tableau de bord – Directeur</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0f172a;--surf:#1e293b;--bdr:#334155;
+  --pur:#a855f7;--blue:#3b82f6;--grn:#10b981;--ylw:#f59e0b;--red:#ef4444;
+  --txt:#f1f5f9;--mut:#94a3b8;--r:16px;
+}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;display:flex;flex-direction:column}
+@keyframes sp{to{transform:rotate(360deg)}}
+.spin{animation:sp .8s linear infinite;display:inline-block}
+
+/* LOADER */
+#loader{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:14px}
+#loader.off{display:none}
+.ld-ico{font-size:52px;animation:sp .9s linear infinite}
+.ld-txt{font-size:14px;color:var(--mut);text-align:center;max-width:260px;line-height:1.5}
+
+/* TOAST */
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);padding:12px 24px;border-radius:14px;font-size:14px;font-weight:700;opacity:0;transition:all .3s;z-index:600;pointer-events:none;box-shadow:0 4px 24px rgba(0,0,0,.5);max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.ok{background:#065f46;color:#d1fae5}
+#toast.err{background:#7f1d1d;color:#fecaca}
+#toast.info{background:#2d1b69;color:#e9d5ff}
+#toast.warn{background:#78350f;color:#fde68a}
+
+/* SBAR */
+#sbar{text-align:center;padding:8px 16px;font-size:13px;font-weight:700;display:none;flex-shrink:0}
+#sbar.show{display:block}
+#sbar.syncing{background:#1e3a5f;color:#93c5fd}
+#sbar.ok2{background:#052e16;color:#6ee7b7}
+#sbar.err2{background:#450a0a;color:#fca5a5}
+
+/* HEADER */
+.hdr{background:var(--surf);border-bottom:1px solid var(--bdr);padding:14px 16px;padding-top:max(14px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px;flex-shrink:0;position:sticky;top:0;z-index:50}
+.hico{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;background:linear-gradient(135deg,var(--pur),#ec4899)}
+.htitle{font-size:14px;font-weight:800}.hsubt{font-size:11px;color:var(--mut)}
+.hext{margin-left:auto;display:flex;gap:8px}
+.iconbtn{width:36px;height:36px;border-radius:10px;background:var(--bg);border:1px solid var(--bdr);display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer}
+.iconbtn:active{transform:scale(.88)}
+
+/* TABS */
+.tabs{display:flex;background:var(--surf);border-bottom:1px solid var(--bdr);flex-shrink:0}
+.tab{flex:1;padding:12px 4px;font-size:12px;font-weight:700;background:none;border:none;border-bottom:3px solid transparent;color:var(--mut);cursor:pointer;font-family:inherit;transition:all .2s;-webkit-user-select:none;user-select:none}
+.tab.on{color:var(--pur);border-bottom-color:var(--pur)}
+.tbdg{display:none;background:var(--red);color:#fff;font-size:10px;font-weight:800;padding:1px 5px;border-radius:6px;margin-left:3px}
+.tbdg.on{display:inline}
+
+/* TAB CONTENT */
+.dtc{display:none;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom));flex:1;overflow-y:auto}
+.dtc.on{display:block}
+
+/* STAT CARDS */
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.scard{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:16px}
+.sval{font-size:36px;font-weight:900;line-height:1;margin-bottom:4px}
+.slbl{font-size:10px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.07em}
+.ssub{font-size:11px;color:var(--mut);margin-top:3px}
+.b .sval{color:var(--blue)}.g .sval{color:var(--grn)}.y .sval{color:var(--ylw)}.r .sval{color:var(--red)}
+
+/* PROGRESS */
+.pblk{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:15px;margin-bottom:16px}
+.ptitle{font-size:13px;font-weight:700;margin-bottom:10px}
+.ptrack{height:12px;background:var(--bg);border-radius:99px;overflow:hidden}
+.pfill{height:100%;background:linear-gradient(90deg,var(--grn),var(--pur));border-radius:99px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+.pmeta{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:7px}
+
+/* CLASS ITEMS */
+.sec{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin-bottom:8px;margin-top:18px}
+.ci{background:var(--surf);border:1px solid var(--bdr);border-radius:13px;padding:13px 15px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+.ci.hi{border-color:var(--red)}.ci.mi{border-color:var(--ylw)}.ci.ok{border-color:var(--grn)}
+@keyframes flash{0%{background:#1e3a5f}100%{background:var(--surf)}}
+.ci.new{animation:flash .8s ease}
+.cdot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+.dg{background:var(--bdr)}.dgr{background:var(--grn);box-shadow:0 0 7px var(--grn)}.dy{background:var(--ylw);box-shadow:0 0 7px var(--ylw)}.dr{background:var(--red);box-shadow:0 0 7px var(--red)}
+.cinfo{flex:1;min-width:0}
+.cname{font-size:15px;font-weight:800;color:var(--pur)}
+.csub{font-size:12px;color:var(--mut);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cright{text-align:right;flex-shrink:0}
+.ccount{font-size:28px;font-weight:900;line-height:1}
+.c0{color:var(--mut)}.cl{color:var(--grn)}.cm{color:var(--ylw)}.ch{color:var(--red)}
+.ctime{font-size:11px;color:var(--mut);margin-top:2px}
+
+/* LEVEL FILTER */
+.lf{display:flex;gap:7px;overflow-x:auto;margin-bottom:12px;scrollbar-width:none}
+.lf::-webkit-scrollbar{display:none}
+.lb{padding:7px 14px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;border:1px solid var(--bdr);background:var(--bg);color:var(--mut);white-space:nowrap;flex-shrink:0;transition:all .12s}
+.lb.on{background:var(--pur);border-color:var(--pur);color:#fff}
+
+/* EN ATTENTE grid */
+.pending-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:8px}
+.pending-chip{background:var(--surf);border:1px solid var(--bdr);border-radius:10px;padding:10px 6px;text-align:center;font-size:13px;font-weight:700;color:var(--mut)}
+
+/* ALERTES */
+.ai{background:var(--surf);border:1px solid var(--red);border-radius:13px;padding:14px;margin-bottom:10px;display:flex;align-items:center;gap:12px}
+.aico{font-size:26px;flex-shrink:0}
+.acls{font-size:16px;font-weight:800;color:var(--red)}
+.amsg{font-size:12px;color:var(--mut);margin-top:2px}
+.acnt{font-size:32px;font-weight:900;color:var(--red);margin-left:auto;flex-shrink:0}
+
+/* EMPTY */
+.empty{text-align:center;padding:40px 16px;color:var(--mut)}
+.empty .emo{font-size:44px;margin-bottom:12px}
+.empty strong{display:block;margin-bottom:5px;font-size:15px;color:var(--txt)}
+
+/* BOUTONS */
+.actbtn{width:100%;padding:14px;border-radius:var(--r);font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;margin-top:10px;transition:all .12s}
+.clrbtn{background:transparent;border:1px solid var(--bdr);color:var(--mut)}
+.clrbtn:active{border-color:var(--red);color:var(--red)}
+.expbtn{background:var(--surf);border:1px solid var(--bdr);color:var(--txt)}
+.expbtn:active{opacity:.7}
+
+/* FOOTER */
+.dfooter{text-align:center;font-size:11px;color:var(--mut);padding:10px 16px;padding-bottom:max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--bdr);flex-shrink:0}
+.live{width:8px;height:8px;background:var(--grn);border-radius:50%;display:inline-block;margin-right:5px;animation:pulse 2s infinite;vertical-align:middle}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+</style>
+</head>
+<body>
+
+<div id="loader"><div class="ld-ico">📊</div><div class="ld-txt" id="ldTxt">Chargement du tableau de bord…</div></div>
+<div id="toast"></div>
+<div id="sbar"></div>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hico">📊</div>
+  <div>
+    <div class="htitle">Tableau de bord – Directeur</div>
+    <div class="hsubt" id="dHdrDate">—</div>
+  </div>
+  <div class="hext">
+    <div class="iconbtn" id="rfBtn" onclick="manualRefresh()">🔄</div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab on" onclick="dTab('vue',this)">Vue globale</button>
+  <button class="tab"    onclick="dTab('cls',this)">Classes <span class="tbdg" id="tbdg"></span></button>
+  <button class="tab"    onclick="dTab('att',this)">⏳ Attente</button>
+  <button class="tab"    onclick="dTab('alt',this)">🚨 Alertes</button>
+</div>
+
+<!-- VUE GLOBALE -->
+<div class="dtc on" id="dtc-vue">
+  <div class="sgrid" id="dStats"></div>
+  <div class="pblk">
+    <div class="ptitle"><span class="live"></span>Réception des fiches en direct</div>
+    <div class="ptrack"><div class="pfill" id="dPFill" style="width:0%"></div></div>
+    <div class="pmeta"><span id="dPTxt">0 / 19 classes</span><span id="dPPct">0 %</span></div>
+  </div>
+  <div class="sec">Derniers envois reçus</div>
+  <div id="dRecent"></div>
+  <button class="actbtn expbtn" onclick="exportCSV()">📥 Exporter CSV</button>
+  <button class="actbtn clrbtn" onclick="dirClear()">🗑️ Réinitialiser le jour</button>
+</div>
+
+<!-- CLASSES -->
+<div class="dtc" id="dtc-cls">
+  <div class="lf" id="dLvl"></div>
+  <div id="dClsList"></div>
+</div>
+
+<!-- EN ATTENTE -->
+<div class="dtc" id="dtc-att">
+  <div id="dPending"></div>
+</div>
+
+<!-- ALERTES -->
+<div class="dtc" id="dtc-alt">
+  <div id="dAlerts"></div>
+</div>
+
+<div class="dfooter" id="dFooter">—</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  FIREBASE CONFIG — même URL que l'app enseignant
+// ═══════════════════════════════════════════════════════════
+const FB_URL = 'https://assani-absences-cb0f9-default-rtdb.firebaseio.com';
+const LS_KEY = 'ASSANI_ABSENCES_V7';
+const REFRESH_MS = 10000; // sync toutes les 10 secondes
+
+const CLASSES = [
+  {id:'CPA1',lv:'CP'},{id:'CPA2',lv:'CP'},{id:'CPB1',lv:'CP'},{id:'CPB2',lv:'CP'},
+  {id:'CE1A1',lv:'CE1'},{id:'CE1A2',lv:'CE1'},{id:'CE1B1',lv:'CE1'},{id:'CE1B2',lv:'CE1'},
+  {id:'CE2A',lv:'CE2'},{id:'CE2B',lv:'CE2'},{id:'CE2C',lv:'CE2'},{id:'CE2D',lv:'CE2'},
+  {id:'CM1A',lv:'CM1'},{id:'CM1B',lv:'CM1'},{id:'CM1C',lv:'CM1'},{id:'CM1D',lv:'CM1'},
+  {id:'CM2A',lv:'CM2'},{id:'CM2B',lv:'CM2'},{id:'CM2C',lv:'CM2'},
+];
+
+// ═══════════════════════════════════════
+//  FIREBASE REST
+// ═══════════════════════════════════════
+async function fbGet(path) {
+  const r = await fetch(FB_URL + path + '.json');
+  if (!r.ok) throw new Error('GET ' + r.status);
+  return await r.json();
+}
+async function fbDel(path) {
+  const r = await fetch(FB_URL + path + '.json', { method: 'DELETE' });
+  if (!r.ok) throw new Error('DEL ' + r.status);
+}
+
+async function readToday() {
+  try {
+    const data = await fbGet('/absences/' + tkey());
+    return data || {};
+  } catch(e) {
+    try { return JSON.parse(localStorage.getItem(LS_KEY + '_' + tkey()) || '{}'); }
+    catch(e2) { return {}; }
+  }
+}
+
+// ═══════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════
+let todayData = {}, prevKeys = new Set(), dFilter = 'all';
+let autoTimer = null;
+
+// ═══════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════
+function tkey() { return new Date().toISOString().slice(0,10); }
+function fmtTime() { return new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); }
+function fmtTimeSec() { return new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
+
+let _tt;
+function toast(msg, type='info', dur=3500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = type + ' on';
+  clearTimeout(_tt); _tt = setTimeout(() => t.classList.remove('on'), dur);
+}
+function sbar(msg, type) {
+  const b = document.getElementById('sbar');
+  b.textContent = msg; b.className = 'show ' + type;
+  if (type === 'ok2') setTimeout(() => b.classList.remove('show'), 3000);
+}
+function setLoader(on, msg) {
+  const l = document.getElementById('loader');
+  if (on) { document.getElementById('ldTxt').textContent = msg||'Chargement…'; l.classList.remove('off'); }
+  else l.classList.add('off');
+}
+
+// ═══════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════
+async function init() {
+  setLoader(true, 'Connexion à la base de données…');
+  const d = new Date();
+  const ds = d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  document.getElementById('dHdrDate').textContent = ds.charAt(0).toUpperCase() + ds.slice(1);
+
+  todayData = await readToday();
+  prevKeys = new Set(Object.keys(todayData));
+  setLoader(false);
+  renderAll();
+  document.getElementById('dFooter').innerHTML = '<span class="live"></span>Démarré · sync auto toutes les ' + (REFRESH_MS/1000) + 's';
+
+  autoTimer = setInterval(autoSync, REFRESH_MS);
+}
+window.addEventListener('load', () => setTimeout(init, 200));
+
+// ═══════════════════════════════════════
+//  AUTO SYNC
+// ═══════════════════════════════════════
+async function autoSync() {
+  try {
+    const fresh = await readToday();
+    const freshKeys = new Set(Object.keys(fresh));
+    const newOnes = [...freshKeys].filter(k => !prevKeys.has(k));
+
+    if (newOnes.length > 0) {
+      const b = document.getElementById('tbdg');
+      b.textContent = '+' + newOnes.length; b.classList.add('on');
+      toast('📨 Nouvelle(s) fiche(s) : ' + newOnes.join(', '), 'ok', 5000);
+      sbar('📨 Reçu : ' + newOnes.join(', '), 'ok2');
+    }
+
+    todayData = fresh;
+    prevKeys = freshKeys;
+    renderAll();
+    document.getElementById('dFooter').innerHTML =
+      '<span class="live"></span>Sync : ' + fmtTimeSec() + ' · ' + Object.keys(todayData).length + '/' + CLASSES.length + ' fiches';
+  } catch(e) {
+    sbar('⚠️ Erreur sync — nouvelle tentative dans ' + (REFRESH_MS/1000) + 's', 'err2');
+  }
+}
+
+async function manualRefresh() {
+  const btn = document.getElementById('rfBtn');
+  btn.innerHTML = '<span class="spin">🔄</span>';
+  sbar('📡 Actualisation…', 'syncing');
+  await autoSync();
+  btn.innerHTML = '🔄';
+}
+
+// ═══════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════
+function renderAll() {
+  renderStats(); renderRecent(); renderCls(); renderPending(); renderAlerts(); renderLvl();
+}
+
+function renderStats() {
+  const keys = Object.keys(todayData);
+  const total = keys.reduce((s,k) => s + (todayData[k].count||0), 0);
+  const sub = keys.length, wait = CLASSES.length - sub;
+  const maxK = keys.reduce((b,k) => (!b || todayData[k].count > todayData[b].count) ? k : b, null);
+
+  document.getElementById('dStats').innerHTML =
+    sc('b', total, 'Total absents', 'Toutes classes') +
+    sc('g', sub, 'Fiches reçues', 'sur ' + CLASSES.length) +
+    sc('y', wait, 'En attente', 'Classes silencieuses') +
+    sc('r', maxK ? todayData[maxK].count : 0, 'Maximum', maxK || '—');
+
+  const pct = Math.round(sub / CLASSES.length * 100);
+  document.getElementById('dPFill').style.width = pct + '%';
+  document.getElementById('dPTxt').textContent = sub + ' / ' + CLASSES.length + ' classes';
+  document.getElementById('dPPct').textContent = pct + ' %';
+}
+function sc(c,v,l,s) {
+  return '<div class="scard '+c+'"><div class="sval">'+v+'</div><div class="slbl">'+l+'</div><div class="ssub">'+s+'</div></div>';
+}
+
+function renderRecent() {
+  const el = document.getElementById('dRecent');
+  const sorted = Object.entries(todayData)
+    .sort((a,b) => (b[1].time||'').localeCompare(a[1].time||''))
+    .slice(0, 6);
+  el.innerHTML = sorted.length ? sorted.map(([cls,d]) => ciHTML(cls, d)).join('') : empty('📭','Aucune fiche reçue','En attente des enseignants…');
+}
+
+function renderCls() {
+  const el = document.getElementById('dClsList');
+  const list = dFilter === 'all' ? CLASSES : CLASSES.filter(c => c.lv === dFilter);
+  el.innerHTML = list.map(cls => {
+    const d = todayData[cls.id];
+    if (!d) return '<div class="ci"><div class="cdot dg"></div><div class="cinfo"><div class="cname" style="color:var(--mut)">'+cls.id+'</div><div class="csub">En attente…</div></div><div class="cright"><div class="ccount c0">—</div></div></div>';
+    return ciHTML(cls.id, d);
+  }).join('');
+}
+
+function renderPending() {
+  const el = document.getElementById('dPending');
+  const pending = CLASSES.filter(c => !todayData[c.id]);
+  if (!pending.length) { el.innerHTML = empty('🎉','Toutes les fiches sont reçues !','Les '+CLASSES.length+' classes ont transmis.'); return; }
+  const levels = [...new Set(CLASSES.map(c=>c.lv))];
+  let h = '<div style="font-size:13px;color:var(--mut);margin-bottom:12px">'+pending.length+' classe(s) n\'ont pas encore transmis :</div>';
+  levels.forEach(lv => {
+    const arr = pending.filter(c => c.lv === lv);
+    if (!arr.length) return;
+    h += '<div class="sec">'+lv+'</div><div class="pending-grid">';
+    arr.forEach(c => { h += '<div class="pending-chip">'+c.id+'</div>'; });
+    h += '</div>';
+  });
+  el.innerHTML = h;
+}
+
+function renderAlerts() {
+  const el = document.getElementById('dAlerts');
+  const high = Object.entries(todayData).filter(([,d])=>d.count>=5).sort((a,b)=>b[1].count-a[1].count);
+  el.innerHTML = high.length ? high.map(([cls,d]) =>
+    '<div class="ai"><div class="aico">🚨</div><div><div class="acls">'+cls+'</div><div class="amsg">'+(d.motif||'—')+' · '+(d.time||'—')+(d.note?'<br>'+d.note:'')+'</div></div><div class="acnt">'+d.count+'</div></div>'
+  ).join('') : empty('✅','Aucune alerte','Toutes les classes ont moins de 5 absents.');
+}
+
+function renderLvl() {
+  const levels = ['all', ...new Set(CLASSES.map(c=>c.lv))];
+  document.getElementById('dLvl').innerHTML = levels.map(lv =>
+    '<button class="lb'+(dFilter===lv?' on':'')+'" onclick="setDF(\''+lv+'\')">'+(lv==='all'?'Toutes':lv)+'</button>'
+  ).join('');
+}
+
+function ciHTML(cls, d) {
+  const [dot,cc,ic] = al(d.count);
+  return '<div class="ci '+ic+'"><div class="cdot '+dot+'"></div>' +
+    '<div class="cinfo"><div class="cname">'+cls+'</div><div class="csub">'+(d.motif||'—')+(d.note?' · '+d.note:'')+'</div></div>' +
+    '<div class="cright"><div class="ccount '+cc+'">'+d.count+'</div><div class="ctime">'+(d.time||'—')+'</div></div></div>';
+}
+
+function al(n) {
+  if (n===0) return['dgr','cl','ok'];
+  if (n<=3)  return['dgr','cl','ok'];
+  if (n<=6)  return['dy','cm','mi'];
+  return['dr','ch','hi'];
+}
+
+function empty(emo,title,sub) {
+  return '<div class="empty"><div class="emo">'+emo+'</div><strong>'+title+'</strong>'+sub+'</div>';
+}
+
+function setDF(lv) { dFilter = lv; renderLvl(); renderCls(); }
+
+function dTab(name, btn) {
+  document.querySelectorAll('.dtc').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+  document.getElementById('dtc-'+name).classList.add('on'); btn.classList.add('on');
+  if (name==='cls') document.getElementById('tbdg').classList.remove('on');
+}
+
+async function dirClear() {
+  if (!confirm('Réinitialiser toutes les données du jour ?\nIrréversible.')) return;
+  sbar('📡 Réinitialisation…','syncing');
+  try {
+    await fbDel('/absences/' + tkey());
+    localStorage.removeItem(LS_KEY + '_' + tkey());
+    todayData = {}; prevKeys = new Set();
+    renderAll();
+    sbar('✅ Données réinitialisées','ok2');
+    toast('🗑️ Données réinitialisées','info');
+  } catch(e) {
+    sbar('❌ Erreur','err2');
+    toast('❌ Erreur de réinitialisation','err');
+  }
+}
+
+function exportCSV() {
+  let csv = 'Classe,Niveau,Absents,Motif,Note,Heure\n';
+  CLASSES.forEach(cls => {
+    const d = todayData[cls.id];
+    if (d) csv += [cls.id,cls.lv,d.count,d.motif||'',(d.note||'').replace(/,/g,' '),d.time||''].join(',') + '\n';
+  });
+  const blob = new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'absences_'+tkey()+'.csv';
+  a.click();
+  toast('📥 CSV téléchargé','ok');
+}
+
+async function fbDel(path) {
+  const r = await fetch(FB_URL + path + '.json', {method:'DELETE'});
+  if (!r.ok) throw new Error('DEL ' + r.status);
+}
+</script>
+</body>
+</html>
