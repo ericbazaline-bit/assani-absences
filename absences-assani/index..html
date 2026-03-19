@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1e3a5f">
+<title>Absences – Enseignant</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0f172a;--surf:#1e293b;--bdr:#334155;
+  --blue:#3b82f6;--grn:#10b981;--ylw:#f59e0b;--red:#ef4444;
+  --txt:#f1f5f9;--mut:#94a3b8;--r:16px;
+}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;overflow-x:hidden}
+.sc{display:none}.sc.on{display:flex;flex-direction:column;min-height:100vh;animation:up .2s ease}
+@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes sp{to{transform:rotate(360deg)}}
+.spin{animation:sp .8s linear infinite;display:inline-block}
+
+/* LOADER */
+#loader{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:14px}
+#loader.off{display:none}
+.ld-ico{font-size:52px;animation:sp .9s linear infinite}
+.ld-txt{font-size:14px;color:var(--mut);text-align:center;max-width:260px;line-height:1.5}
+
+/* TOAST */
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);padding:12px 24px;border-radius:14px;font-size:14px;font-weight:700;opacity:0;transition:all .3s;z-index:600;pointer-events:none;box-shadow:0 4px 24px rgba(0,0,0,.5);max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.ok{background:#065f46;color:#d1fae5}
+#toast.err{background:#7f1d1d;color:#fecaca}
+#toast.info{background:#1e3a5f;color:#bfdbfe}
+
+/* SBAR */
+#sbar{text-align:center;padding:8px 16px;font-size:13px;font-weight:700;display:none;flex-shrink:0}
+#sbar.show{display:block}
+#sbar.syncing{background:#1e3a5f;color:#93c5fd}
+#sbar.ok2{background:#052e16;color:#6ee7b7}
+#sbar.err2{background:#450a0a;color:#fca5a5}
+
+/* HEADER */
+.hdr{background:var(--surf);border-bottom:1px solid var(--bdr);padding:14px 16px;padding-top:max(14px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px;flex-shrink:0;position:sticky;top:0;z-index:50}
+.hbk{width:36px;height:36px;border-radius:10px;background:var(--bg);border:1px solid var(--bdr);display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;flex-shrink:0}
+.hbk:active{opacity:.6}
+.hico{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;background:linear-gradient(135deg,var(--blue),#6366f1)}
+.htitle{font-size:14px;font-weight:800}.hsubt{font-size:11px;color:var(--mut)}
+
+/* HOME */
+#sHome{align-items:center;justify-content:center;text-align:center;padding:40px 20px}
+.hlogo{font-size:62px;margin-bottom:16px;filter:drop-shadow(0 0 20px rgba(59,130,246,.4))}
+.hname{font-size:21px;font-weight:800;margin-bottom:4px}
+.hschool{font-size:13px;color:var(--mut);margin-bottom:8px}
+.hpill{font-size:12px;color:var(--mut);background:var(--surf);border:1px solid var(--bdr);padding:6px 18px;border-radius:20px;margin-bottom:36px;display:inline-block}
+.startbtn{width:100%;max-width:340px;padding:20px;background:linear-gradient(135deg,var(--blue),#2563eb);border:none;border-radius:20px;color:#fff;font-size:18px;font-weight:800;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 6px 24px rgba(59,130,246,.3)}
+.startbtn:active{transform:scale(.97)}
+.reminfo{font-size:13px;color:var(--mut);margin-top:18px}
+.reminfo b{color:var(--blue)}
+.chglnk2{font-size:13px;color:var(--mut);text-decoration:underline;cursor:pointer;margin-top:6px;display:inline-block}
+
+/* CHOOSER */
+#sChoose .body{padding:18px;padding-bottom:max(20px,env(safe-area-inset-bottom));flex:1;overflow-y:auto}
+#sChoose h2{font-size:18px;font-weight:800;margin-bottom:5px}
+#sChoose p{font-size:13px;color:var(--mut);margin-bottom:20px;line-height:1.5}
+.lvlsec{margin-bottom:18px}
+.lvllbl{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:12px 15px;background:var(--surf);border:2px solid var(--bdr);border-radius:11px;font-size:14px;font-weight:700;cursor:pointer;color:var(--txt);min-width:70px;text-align:center;transition:all .12s;-webkit-user-select:none;user-select:none}
+.chip:active{transform:scale(.9)}
+.chip.sel{background:var(--blue);border-color:var(--blue);color:#fff}
+.chip.done{background:#052e16;border-color:var(--grn);color:var(--grn)}
+.cfmbtn{width:100%;padding:17px;background:var(--blue);border:none;border-radius:var(--r);color:#fff;font-size:16px;font-weight:700;margin-top:20px;cursor:pointer;font-family:inherit;transition:opacity .15s}
+.cfmbtn:disabled{opacity:.3}
+.cfmbtn:active{opacity:.82}
+
+/* FORM */
+.ftop{background:var(--surf);border-bottom:1px solid var(--bdr);padding:16px 18px 12px;flex-shrink:0}
+.ctag{display:inline-flex;align-items:center;background:var(--blue);color:#fff;font-size:24px;font-weight:900;padding:8px 18px;border-radius:12px;letter-spacing:.04em}
+.fdate{font-size:12px;color:var(--mut);margin-top:6px}
+.chglnk{font-size:12px;color:var(--mut);margin-top:5px;cursor:pointer;text-decoration:underline;display:inline-block}
+.fbody{padding:18px;padding-bottom:max(20px,env(safe-area-inset-bottom));flex:1;overflow-y:auto}
+
+.cblk{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:24px 20px;margin-bottom:14px;text-align:center}
+.clbl{font-size:11px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:20px}
+.crow{display:flex;align-items:center;justify-content:center;gap:20px}
+.cbtn{width:68px;height:68px;background:var(--bg);border:2px solid var(--bdr);border-radius:50%;font-size:30px;color:var(--txt);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;-webkit-user-select:none;user-select:none;transition:all .12s}
+.cbtn:active{transform:scale(.84)}
+.mn:active{background:#450a0a;border-color:var(--red)}
+.pl:active{background:#052e16;border-color:var(--grn)}
+.cval{font-size:72px;font-weight:900;line-height:1;min-width:96px;color:var(--txt);transition:color .2s}
+.cval.nz{color:var(--ylw)}
+
+.mblk{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:14px;margin-bottom:14px}
+.blbl{font-size:11px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.mopts{display:flex;flex-direction:column;gap:8px}
+.mopt{padding:14px 16px;background:var(--bg);border:2px solid var(--bdr);border-radius:11px;font-size:14px;cursor:pointer;color:var(--txt);transition:all .12s;-webkit-user-select:none;user-select:none}
+.mopt:active{transform:scale(.98)}
+.mopt.sel{border-color:var(--blue);background:rgba(59,130,246,.12);color:var(--blue);font-weight:700}
+
+.nblk{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:14px;margin-bottom:22px}
+.nblk label{font-size:11px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.08em;display:block;margin-bottom:8px}
+.nblk textarea{width:100%;background:var(--bg);border:1px solid var(--bdr);border-radius:10px;color:var(--txt);font-family:inherit;font-size:14px;padding:12px 14px;resize:none;outline:none;-webkit-appearance:none}
+.nblk textarea:focus{border-color:var(--blue)}
+
+.subbtn{width:100%;padding:20px;background:linear-gradient(135deg,var(--blue),#2563eb);border:none;border-radius:var(--r);color:#fff;font-size:18px;font-weight:800;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .12s;box-shadow:0 4px 20px rgba(59,130,246,.25)}
+.subbtn:active{transform:scale(.97);opacity:.9}
+.subbtn:disabled{opacity:.35;background:var(--bdr);box-shadow:none}
+
+/* DONE */
+#sDone{align-items:center;justify-content:center;text-align:center;padding:36px 20px}
+.dico{width:100px;height:100px;background:linear-gradient(135deg,var(--grn),#059669);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:54px;margin-bottom:24px;animation:pop .4s cubic-bezier(.175,.885,.32,1.275)}
+@keyframes pop{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+#sDone h2{font-size:26px;font-weight:800;margin-bottom:8px}
+#sDone p{font-size:14px;color:var(--mut);line-height:1.6;margin-bottom:24px}
+.dsum{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:16px;width:100%;max-width:380px;text-align:left;margin-bottom:20px}
+.drow{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--bdr);font-size:14px}
+.drow:last-child{border-bottom:none}
+.drow span{color:var(--mut)}.drow strong{font-weight:800}
+.againbtn{width:100%;max-width:380px;padding:16px;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);color:var(--txt);font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;margin-bottom:10px}
+.homebtn{width:100%;max-width:380px;padding:14px;background:transparent;border:1px solid var(--bdr);border-radius:var(--r);color:var(--mut);font-size:13px;cursor:pointer;font-family:inherit}
+</style>
+</head>
+<body>
+
+<div id="loader"><div class="ld-ico">👨‍🏫</div><div class="ld-txt" id="ldTxt">Connexion…</div></div>
+<div id="toast"></div>
+<div id="sbar"></div>
+
+<!-- HOME -->
+<div class="sc" id="sHome">
+  <div class="hlogo">👨‍🏫</div>
+  <div class="hname">Absences – Enseignant</div>
+  <div class="hschool">École ASSANI ABDALLAH · Mayotte</div>
+  <div class="hpill" id="hdate">—</div>
+  <button class="startbtn" onclick="startTeacher()">✏️ Saisir les absences du jour</button>
+  <div id="remDiv" style="display:none;margin-top:16px">
+    <div class="reminfo">Classe mémorisée : <b id="remClass">—</b></div>
+    <span class="chglnk2" onclick="forceChoose()">Changer de classe</span>
+  </div>
+</div>
+
+<!-- CHOISIR CLASSE -->
+<div class="sc" id="sChoose">
+  <div class="hdr">
+    <div class="hbk" onclick="go('sHome')">‹</div>
+    <div class="hico">👨‍🏫</div>
+    <div><div class="htitle">Ma classe</div><div class="hsubt">Sélectionnez votre classe</div></div>
+  </div>
+  <div class="body">
+    <h2>Votre classe</h2>
+    <p>Ce choix sera mémorisé. Vous ne choisirez qu'une seule fois.</p>
+    <div id="chooser"></div>
+    <button class="cfmbtn" id="cfmBtn" disabled onclick="confirmClass()">Confirmer → Saisir les absences</button>
+    <div style="height:max(16px,env(safe-area-inset-bottom))"></div>
+  </div>
+</div>
+
+<!-- SAISIE -->
+<div class="sc" id="sForm">
+  <div class="hdr">
+    <div class="hbk" onclick="changeClass()">‹</div>
+    <div class="hico">📝</div>
+    <div><div class="htitle" id="fTitle">—</div><div class="hsubt">Saisie des absences</div></div>
+  </div>
+  <div id="sbar"></div>
+  <div class="ftop">
+    <div class="ctag" id="fTag">—</div>
+    <div class="fdate" id="fDateTxt">—</div>
+    <span class="chglnk" onclick="changeClass()">↩ Changer de classe</span>
+  </div>
+  <div class="fbody">
+    <div class="cblk">
+      <div class="clbl">Nombre d'élèves absents</div>
+      <div class="crow">
+        <button class="cbtn mn" onclick="adj(-1)">−</button>
+        <div class="cval" id="cval">0</div>
+        <button class="cbtn pl" onclick="adj(1)">+</button>
+      </div>
+    </div>
+    <div class="mblk">
+      <div class="blbl">Motif (optionnel)</div>
+      <div class="mopts" id="motifOpts"></div>
+    </div>
+    <div class="nblk">
+      <label>Note complémentaire (optionnel)</label>
+      <textarea id="noteFld" rows="2" placeholder="Ex : 2 élèves en sortie scolaire…"></textarea>
+    </div>
+    <button class="subbtn" id="subBtn" onclick="submitAbs()">📤 Transmettre au directeur</button>
+  </div>
+</div>
+
+<!-- DONE -->
+<div class="sc" id="sDone">
+  <div class="dico">✅</div>
+  <h2>Transmis !</h2>
+  <p>Les absences ont été envoyées.<br>Le directeur les reçoit immédiatement.</p>
+  <div class="dsum" id="doneSum"></div>
+  <button class="againbtn" onclick="editAgain()">✏️ Modifier / Renvoyer</button>
+  <button class="homebtn" onclick="go('sHome')">⌂ Retour à l'accueil</button>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  FIREBASE CONFIG  
+//  Base de données gratuite Google — partagée entre tous
+//  les appareils en temps réel
+// ═══════════════════════════════════════════════════════════
+const FB_URL = 'https://assani-absences-cb0f9-default-rtdb.firebaseio.com';
+// Note : cette URL sera remplacée par votre URL Firebase réelle
+// Pour l'instant on utilise le stockage local avec simulation
+
+const CLASSES = [
+  {id:'CPA1',lv:'CP'},{id:'CPA2',lv:'CP'},{id:'CPB1',lv:'CP'},{id:'CPB2',lv:'CP'},
+  {id:'CE1A1',lv:'CE1'},{id:'CE1A2',lv:'CE1'},{id:'CE1B1',lv:'CE1'},{id:'CE1B2',lv:'CE1'},
+  {id:'CE2A',lv:'CE2'},{id:'CE2B',lv:'CE2'},{id:'CE2C',lv:'CE2'},{id:'CE2D',lv:'CE2'},
+  {id:'CM1A',lv:'CM1'},{id:'CM1B',lv:'CM1'},{id:'CM1C',lv:'CM1'},{id:'CM1D',lv:'CM1'},
+  {id:'CM2A',lv:'CM2'},{id:'CM2B',lv:'CM2'},{id:'CM2C',lv:'CM2'},
+];
+const MOTIFS = ['Maladie','Absence non justifiée','Raison familiale','Événement scolaire','Retard','Autre'];
+const LS_KEY = 'ASSANI_ABSENCES_V7';
+
+// ═══════════════════════════════════════
+//  COUCHE DE DONNÉES — Firebase REST API
+//  Fonctionne sur tous les navigateurs
+//  sans SDK, juste avec fetch()
+// ═══════════════════════════════════════
+async function fbGet(path) {
+  const r = await fetch(FB_URL + path + '.json', { method: 'GET' });
+  if (!r.ok) throw new Error('GET failed: ' + r.status);
+  return await r.json();
+}
+
+async function fbPut(path, data) {
+  const r = await fetch(FB_URL + path + '.json', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  if (!r.ok) throw new Error('PUT failed: ' + r.status);
+  return await r.json();
+}
+
+async function fbPatch(path, data) {
+  const r = await fetch(FB_URL + path + '.json', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  if (!r.ok) throw new Error('PATCH failed: ' + r.status);
+  return await r.json();
+}
+
+// Lire toutes les données du jour
+async function dbRead() {
+  try {
+    const data = await fbGet('/absences/' + tkey());
+    return data || {};
+  } catch(e) {
+    console.warn('Firebase read failed, using localStorage:', e);
+    try { return JSON.parse(localStorage.getItem(LS_KEY + '_' + tkey()) || '{}'); }
+    catch(e2) { return {}; }
+  }
+}
+
+// Écrire les données d'une classe
+async function dbWriteClass(classId, entry) {
+  // Sauvegarde locale immédiate (backup)
+  try {
+    const local = JSON.parse(localStorage.getItem(LS_KEY + '_' + tkey()) || '{}');
+    local[classId] = entry;
+    localStorage.setItem(LS_KEY + '_' + tkey(), JSON.stringify(local));
+  } catch(e) {}
+
+  // Envoi Firebase
+  try {
+    await fbPatch('/absences/' + tkey(), { [classId]: entry });
+    return true;
+  } catch(e) {
+    console.error('Firebase write failed:', e);
+    return false;
+  }
+}
+
+// ═══════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════
+let myClass = localStorage.getItem('assani_myclass') || null;
+let absent = 0, motif = '', todayData = {};
+
+// ═══════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════
+function tkey() { return new Date().toISOString().slice(0,10); }
+function fmtDate() {
+  const s = new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+function fmtTime() { return new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); }
+
+function go(id) {
+  document.querySelectorAll('.sc').forEach(s => s.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  window.scrollTo(0,0);
+}
+
+let _tt;
+function toast(msg, type='info', dur=3000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = type + ' on';
+  clearTimeout(_tt); _tt = setTimeout(() => t.classList.remove('on'), dur);
+}
+
+function sbar(msg, type) {
+  const b = document.getElementById('sbar');
+  b.textContent = msg; b.className = 'show ' + type;
+  if (type === 'ok2') setTimeout(() => b.classList.remove('show'), 3000);
+}
+
+function setLoader(on, msg) {
+  const l = document.getElementById('loader');
+  if (on) { document.getElementById('ldTxt').textContent = msg || 'Chargement…'; l.classList.remove('off'); }
+  else l.classList.add('off');
+}
+
+// ═══════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════
+async function init() {
+  setLoader(true, 'Connexion à la base de données…');
+  document.getElementById('hdate').textContent = fmtDate();
+  document.getElementById('fDateTxt').textContent = fmtDate();
+
+  try {
+    todayData = await dbRead();
+    setLoader(false);
+  } catch(e) {
+    todayData = {};
+    setLoader(false);
+    toast('Mode hors-ligne actif', 'info');
+  }
+
+  if (myClass) {
+    document.getElementById('remDiv').style.display = 'block';
+    document.getElementById('remClass').textContent = myClass;
+  }
+  go('sHome');
+}
+
+window.addEventListener('load', () => setTimeout(init, 200));
+
+// ═══════════════════════════════════════
+//  TEACHER FLOW
+// ═══════════════════════════════════════
+async function startTeacher() {
+  setLoader(true, 'Chargement…');
+  todayData = await dbRead();
+  setLoader(false);
+  if (myClass) { prefillForm(myClass); go('sForm'); }
+  else forceChoose();
+}
+
+async function forceChoose() {
+  setLoader(true, 'Chargement…');
+  todayData = await dbRead();
+  setLoader(false);
+  buildChooser(); go('sChoose');
+}
+
+function buildChooser() {
+  const levels = [...new Set(CLASSES.map(c => c.lv))];
+  const el = document.getElementById('chooser'); el.innerHTML = '';
+  levels.forEach(lv => {
+    const sec = document.createElement('div'); sec.className = 'lvlsec';
+    sec.innerHTML = '<div class="lvllbl">' + lv + '</div>';
+    const row = document.createElement('div'); row.className = 'chips';
+    CLASSES.filter(c => c.lv === lv).forEach(cls => {
+      const done = !!todayData[cls.id];
+      const chip = document.createElement('div');
+      chip.className = 'chip' + (done ? ' done' : '') + (myClass === cls.id ? ' sel' : '');
+      chip.textContent = cls.id + (done ? ' ✓' : '');
+      chip.onclick = () => {
+        document.querySelectorAll('.chip:not(.done)').forEach(c => c.classList.remove('sel'));
+        chip.classList.add('sel'); myClass = cls.id;
+        document.getElementById('cfmBtn').disabled = false;
+      };
+      row.appendChild(chip);
+    });
+    sec.appendChild(row); el.appendChild(sec);
+  });
+}
+
+function confirmClass() {
+  localStorage.setItem('assani_myclass', myClass);
+  document.getElementById('remDiv').style.display = 'block';
+  document.getElementById('remClass').textContent = myClass;
+  prefillForm(myClass); go('sForm');
+}
+
+function changeClass() { buildChooser(); go('sChoose'); }
+
+function prefillForm(cls) {
+  document.getElementById('fTag').textContent = cls;
+  document.getElementById('fTitle').textContent = cls;
+  const ex = todayData[cls];
+  absent = ex ? (ex.count || 0) : 0;
+  motif  = ex ? (ex.motif  || '') : '';
+  document.getElementById('noteFld').value = ex ? (ex.note || '') : '';
+  updateCtr(); buildMotifs();
+}
+
+function buildMotifs() {
+  document.getElementById('motifOpts').innerHTML = MOTIFS.map(m =>
+    '<div class="mopt' + (motif === m ? ' sel' : '') + '" onclick="selMotif(this,\'' + m.replace(/'/g,"\\'") + '\')">' + m + '</div>'
+  ).join('');
+}
+
+function selMotif(el, m) {
+  if (motif === m) { motif = ''; el.classList.remove('sel'); }
+  else { motif = m; document.querySelectorAll('.mopt').forEach(o => o.classList.remove('sel')); el.classList.add('sel'); }
+}
+
+function adj(d) { absent = Math.max(0, absent + d); updateCtr(); }
+function updateCtr() {
+  const el = document.getElementById('cval');
+  el.textContent = absent;
+  el.className = 'cval' + (absent > 0 ? ' nz' : '');
+}
+
+// ═══════════════════════════════════════
+//  ENVOI
+// ═══════════════════════════════════════
+async function submitAbs() {
+  const btn  = document.getElementById('subBtn');
+  const note = (document.getElementById('noteFld').value || '').trim();
+  const time = fmtTime();
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin">⏳</span>&nbsp;Envoi en cours…';
+  sbar('📡 Envoi vers le directeur…', 'syncing');
+
+  const entry = { count: absent, motif: motif || '—', note, time };
+  const ok = await dbWriteClass(myClass, entry);
+
+  todayData[myClass] = entry;
+  btn.disabled = false;
+  btn.innerHTML = '📤 Transmettre au directeur';
+
+  if (ok) {
+    sbar('✅ Reçu par le directeur !', 'ok2');
+    document.getElementById('doneSum').innerHTML =
+      row('Classe', myClass) +
+      row('Absents', absent + ' élève' + (absent !== 1 ? 's' : '')) +
+      row('Motif', motif || '—') +
+      (note ? row('Note', note) : '') +
+      row('Heure', time);
+    go('sDone');
+    toast('✅ Transmis !', 'ok');
+  } else {
+    sbar('⚠️ Sauvegardé localement – vérifiez votre connexion', 'err2');
+    toast('⚠️ Connexion limitée – données sauvegardées localement', 'err', 5000);
+    // On affiche quand même le succès car localStorage a fonctionné
+    document.getElementById('doneSum').innerHTML =
+      row('Classe', myClass) +
+      row('Absents', absent + ' élève' + (absent !== 1 ? 's' : '')) +
+      row('Motif', motif || '—') +
+      (note ? row('Note', note) : '') +
+      row('Heure', time);
+    go('sDone');
+  }
+}
+
+function row(l,v) { return '<div class="drow"><span>' + l + '</span><strong>' + v + '</strong></div>'; }
+function editAgain() { prefillForm(myClass); go('sForm'); }
+</script>
+</body>
+</html>
